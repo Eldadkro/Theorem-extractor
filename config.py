@@ -1,0 +1,6 @@
+OLLAMA_MODEL = "glm-4.7-flash:q4_K_M"
+INPUT_PATH = "input/book.pdf"
+OUTPUT_DIR = "output"
+MAX_RETRIES = 3
+RETRY_DELAY = 2
+TIMESTAMP = "20260126"
