@@ -2,6 +2,10 @@
 
 This agentic workflow transforms a PDF file into individual LaTeX files, extracting all theorems, lemmas, definitions, propositions, and corollaries without their proofs.
 
+# Note of caution
+
+This doesn't work yet for my test case and needs some improvements.
+
 ## Features
 
 - **Automatic PDF Parsing**: Extracts text from text-based PDF files
@@ -190,3 +194,7 @@ Typical performance:
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Note 
+
+This project was vibe coded with gemini 3 flash and a local glm-4.7-flash:q4_K_M model.
