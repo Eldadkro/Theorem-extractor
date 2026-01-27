@@ -1,6 +1,7 @@
-OLLAMA_MODEL = "glm-4.7-flash:q4_K_M"
+OLLAMA_MODEL = "gemma3:4b"
 INPUT_PATH = "input/book.pdf"
 OUTPUT_DIR = "output"
 MAX_RETRIES = 3
 RETRY_DELAY = 2
-TIMESTAMP = "20260126"
+TIMESTAMP = "20260127"
+MARKER_DEVICE = "mps"
