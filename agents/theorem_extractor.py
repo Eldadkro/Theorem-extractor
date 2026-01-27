@@ -4,53 +4,49 @@ class TheoremExtractor:
     def __init__(self, ollama_client: 'OllamaClient'):
         self.ollama = ollama_client
 
-    def extract(self, section_content: str, chapter: int, section_num: int) -> List[Dict]:
+    def extract(self, section_content: str, chapter: int) -> List[Dict]:
         """
         Extract theorems/lemmas/definitions/propositions from section content.
 
         Args:
-            section_content: Text content of a section
+            section_content: Markdown content of a chapter
             chapter: Chapter number
-            section_num: Section number
 
         Returns:
             List of extracted theorems with type, number, and content
-
-        Raises:
-            Exception: If extraction fails
         """
-        prompt = f"""Extract all theorem, lemma, definition, proposition, and corollary from this text.
-    Remove ALL proofs and proof content.
-    Return ONLY valid JSON array with this structure:
-    [
-        {{"type": "theorem", "number": 1, "content": "theorem statement"}}
-    ]
+        prompt = f"""You are an expert mathematician. Extract all mathematical environments (Theorem, Lemma, Definition, Proposition, Corollary) from the following Markdown text.
 
-    Text:
-    {section_content[:8000]}
+Rules:
+1. Extract ONLY: theorem, lemma, definition, proposition, corollary.
+2. Remove ALL proofs and content following the statement.
+3. Preserve LaTeX math blocks ($$, $, \(, \[, etc.) exactly as they appear in the source.
+4. Return ONLY a valid JSON array of objects with keys: "type", "number", "content".
+5. If no environments are found, return [].
 
-    Handle variations in naming and formatting. Be precise about not including proofs.
+Text:
+{section_content[:12000]}
 
-    Handle variations: Theorem 1.1, Theorem (1), Lemma (2), Definition 3, Proposition 4.1, etc.
-    Only extract definitions, theorem/lemmas/propositions.
-    Do NOT include proofs."""
+Example Output:
+[
+    {{"type": "theorem", "number": "1.2", "content": "Let $G$ be a group..."}}
+]"""
     
-        result = self.ollama.generate(prompt, max_tokens=2048)
+        result = self.ollama.generate(prompt, max_tokens=4096)
         
         try:
-            return self._parse_extraction(result, chapter, section_num)
+            return self._parse_extraction(result, chapter)
         except Exception as e:
-            print(f"⚠ Warning: Failed to parse extraction for {chapter}.{section_num}: {str(e)}")
+            print(f"⚠ Warning: Failed to parse extraction for chapter {chapter}: {str(e)}")
             return []
 
-    def _parse_extraction(self, extraction: str, chapter: int, section_num: int) -> List[Dict]:
+    def _parse_extraction(self, extraction: str, chapter: int) -> List[Dict]:
         """
         Parse the extraction output into structured format.
 
         Args:
             extraction: Raw extraction text from Ollama
             chapter: Chapter number
-            section_num: Section number
 
         Returns:
             List of theorem items with type, number, and content
