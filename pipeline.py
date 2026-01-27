@@ -15,8 +15,7 @@ from config import (
 )
 
 from ollama_client import OllamaClient
-from agents.pdf_parser import PdfParser
-from agents.section_splitter import SectionSplitter
+from agents.marker_agent import MarkerAgent
 from agents.theorem_extractor import TheoremExtractor
 from agents.file_writer import FileWriter
 
@@ -26,8 +25,7 @@ class ProcessorPipeline:
 
     def __init__(self):
         self.ollama = OllamaClient(OLLAMA_MODEL)
-        self.pdf_parser = PdfParser(INPUT_PATH)
-        self.section_splitter = SectionSplitter(self.ollama)
+        self.marker_agent = MarkerAgent()
         self.theorem_extractor = TheoremExtractor(self.ollama)
         self.file_writer = FileWriter(OUTPUT_DIR)
 
@@ -35,7 +33,7 @@ class ProcessorPipeline:
         """Execute the complete pipeline."""
         start_time = time.time()
         print("=" * 60)
-        print("PDF to LaTeX Processor Pipeline")
+        print("PDF to LaTeX Processor Pipeline (Marker + gemma3)")
         print("=" * 60)
         print(f"Model: {OLLAMA_MODEL}")
         print(f"Input: {INPUT_PATH}")
@@ -54,40 +52,32 @@ class ProcessorPipeline:
         """Process the complete pipeline."""
         steps = []
 
-        # Step 1: Parse PDF
-        print("\n[Step 1] Parsing PDF...")
-        text_chunks = self.pdf_parser.parse()
-        steps.append(("PDF parsing", True))
+        # Step 1: Parse and Split PDF with Marker
+        print("\n[Step 1] Parsing PDF and splitting into chapters with Marker...")
+        chapters = self.marker_agent.parse_and_split(INPUT_PATH)
+        steps.append(("PDF parsing & splitting", True))
 
-        if not text_chunks:
-            raise Exception("No text extracted from PDF. Check if the file is text-based and readable.")
+        if not chapters:
+            raise Exception("No chapters extracted from PDF. Check the file and Marker settings.")
 
-        # Step 2: Split into sections
-        print("\n[Step 2] Splitting into sections...")
-        sections = self.section_splitter.split(text_chunks)
-        steps.append(("Section splitting", True))
-
-        if not sections:
-            raise Exception("No sections found in PDF. Check section markers.")
-
-        # Step 3: Process each section
-        print("\n[Step 3] Processing sections...")
-        sections_with_terms = []
+        # Step 2: Process each chapter
+        print("\n[Step 2] Extracting theorems from chapters...")
+        chapters_with_terms = []
 
         processed_count = 0
         failed_count = 0
 
-        for i, section in enumerate(sections, 1):
-            chapter = section.get("chapter", 1)
-            section_num = section.get("section", i)
-            content = section.get("content", "")
+        for i, chapter_data in enumerate(chapters, 1):
+            chapter_num = chapter_data.get("chapter", i)
+            content = chapter_data.get("content", "")
 
-            print(f"\n[Section {i}/{len(sections)}] Processing {chapter}.{section_num}...")
+            print(f"\n[Chapter {i}/{len(chapters)}] Processing Chapter {chapter_num}...")
 
             try:
-                terms = self.theorem_extractor.extract(content, chapter, section_num)
-                section["terms"] = terms
-                sections_with_terms.append(section)
+                terms = self.theorem_extractor.extract(content, chapter_num)
+                chapter_data["terms"] = terms
+                chapter_data["section"] = 0  # Marker splits by chapter, section not detected yet
+                chapters_with_terms.append(chapter_data)
 
                 print(f"  ✓ Extracted {len(terms)} terms")
 
@@ -100,16 +90,16 @@ class ProcessorPipeline:
 
         steps.append(("Term extraction", True))
         steps.append((
-            f"Section processing: {processed_count} successful, {failed_count} failed",
+            f"Chapter processing: {processed_count} successful, {failed_count} failed",
             failed_count == 0
         ))
 
         if processed_count == 0:
             raise Exception("No terms extracted. Check PDF content or model configuration.")
 
-        # Step 4: Write LaTeX files
-        print(f"\n[Step 4] Writing LaTeX files to {OUTPUT_DIR}/...")
-        self.file_writer.write_all(sections_with_terms)
+        # Step 3: Write LaTeX files
+        print(f"\n[Step 3] Writing LaTeX files to {OUTPUT_DIR}/...")
+        self.file_writer.write_all(chapters_with_terms)
         steps.append(("File writing", True))
 
         return steps
