@@ -1,2 +1,5 @@
-pypdf>=4.0.0
+marker-pdf>=0.1.0
 ollama>=0.1.0
+torch
+torchvision
+torchaudio
