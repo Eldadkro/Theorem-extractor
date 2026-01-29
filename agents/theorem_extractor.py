@@ -1,4 +1,7 @@
-from typing import List, Dict
+from typing import List, Dict, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ollama_client import OllamaClient
 
 class TheoremExtractor:
     def __init__(self, ollama_client: 'OllamaClient'):
@@ -15,7 +18,7 @@ class TheoremExtractor:
         Returns:
             List of extracted theorems with type, number, and content
         """
-        prompt = f"""You are an expert mathematician. Extract all mathematical environments (Theorem, Lemma, Definition, Proposition, Corollary) from the following Markdown text.
+        prompt = r"""You are an expert mathematician. Extract all mathematical environments (Theorem, Lemma, Definition, Proposition, Corollary) from the following Markdown text.
 
 Rules:
 1. Extract ONLY: theorem, lemma, definition, proposition, corollary.
@@ -25,12 +28,12 @@ Rules:
 5. If no environments are found, return [].
 
 Text:
-{section_content[:12000]}
+{content}
 
 Example Output:
 [
     {{"type": "theorem", "number": "1.2", "content": "Let $G$ be a group..."}}
-]"""
+]""".format(content=section_content[:12000])
     
         result = self.ollama.generate(prompt, max_tokens=4096)
         

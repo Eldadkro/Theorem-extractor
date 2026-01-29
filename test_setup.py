@@ -10,8 +10,7 @@ def test_imports():
     try:
         from config import OLLAMA_MODEL, INPUT_PATH, OUTPUT_DIR
         from ollama_client import OllamaClient
-        from agents.pdf_parser import PdfParser
-        from agents.section_splitter import SectionSplitter
+        from agents.marker_agent import MarkerAgent
         from agents.theorem_extractor import TheoremExtractor
         from agents.latex_formatter import format_latex
         from agents.file_writer import FileWriter
@@ -73,8 +72,7 @@ def pipeline_structure_check():
             "pipeline.py",
             "main.tex",
             "requirements.txt",
-            "agents/pdf_parser.py",
-            "agents/section_splitter.py",
+            "agents/marker_agent.py",
             "agents/theorem_extractor.py",
             "agents/latex_formatter.py",
             "agents/file_writer.py",
@@ -89,7 +87,7 @@ def pipeline_structure_check():
             print(f"✗ Missing files: {missing_files}")
             return False
 
-        print(f"✓ All pipeline files found ({len(required_files)}/10)")
+        print(f"✓ All pipeline files found ({len(required_files)}/9)")
         return True
     except Exception as e:
         print(f"✗ Structure check failed: {e}")
